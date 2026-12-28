@@ -138,7 +138,7 @@ Attach is counted, so pair every `attach` with a `detach`. The TLS slice is neve
 
 ## Frames (user-mode context switching)
 
-`Corium::Core::Frame::NativeFrame` runs closures on their own stacks and switches between them cooperatively on the same thread.
+`Corium::Core::Frame::NativeFrame` runs closures on their own stacks and switches between them cooperatively. A suspended frame can be resumed on a different thread.
 
 ```cpp
 #include <CoriumFrame.h>
@@ -146,8 +146,7 @@ Attach is counted, so pair every `attach` with a `detach`. The TLS slice is neve
 using namespace Corium::Core::Frame;
 
 FrameStackDesc desc{};
-init(desc);
-setStackSize(desc, 256 * 1024); // 64 KiB .. 8 MiB
+init(desc);                    // pooled by default: the stack comes from the node's frame pool
 setNumaNode(desc, 0u);
 validate(desc);                // freezes the desc; createFrame requires a frozen desc
 
@@ -156,6 +155,8 @@ if (frame) {
     this_frame::captureFrame(*frame);   // runs until the frame yields or terminates
 }
 ```
+
+Pooled frames always get a `CORIUM_DEFAULT_FRAME_STACK_SIZE` stack (2 MiB by default), and `validate` rejects any other size. To pick the size, bring your own memory: `setProvenance(desc, Provenance::CALLEE_OWNED)`, `setMemoryLocation` (64-byte aligned) and `setStackSize` (64 KiB plus the frame header, up to 8 MiB, a multiple of 16).
 
 | Call | Effect |
 |---|---|
