@@ -11,7 +11,6 @@ Corium is the concurrency backbone for [SpectraRenderer](https://github.com/devs
 - Windows 10/11 (x64) or Linux (x86_64)
 - Visual Studio 2022 (MSVC) on Windows, GCC 12+ or Clang 14+ on Linux
 - CMake 3.20+
-- CUDA Toolkit 13.2+ (only if `CORIUM_ENABLE_CUDA` is on)
 
 > **Note:** Linux support is still under development. Windows is the primary, fully-supported target; several components have Linux code paths stubbed out (`TODO`) rather than implemented.
 
@@ -39,7 +38,6 @@ cmake --build . --config Release
 
 | Option | Default | Effect |
 |---|---|---|
-| `CORIUM_ENABLE_CUDA` | `ON` | Builds the CUDA GPU backend under `src/Cuda/`. |
 | `CORIUM_BUILD_SHARED` | `ON` | Builds Corium as a shared library (DLL/SO). `OFF` builds a static library — the same headers work unchanged either way. |
 | `CORIUM_ENABLE_DEBUG_CHECKS` | `AUTO` | Controls `CORIUM_ASSERT`/`CORIUM_DEBUG_ASSERT`. `AUTO` follows `_DEBUG`; `ON`/`OFF` force them on or off. |
 
@@ -221,27 +219,6 @@ Corium uses its own atomics in place of `<atomic>`, with MSVC and GCC/Clang intr
 | `WeakPtr<T, TAllocator>` | Non-owning. `lock()` returns a `SharedPtr` if the object is still alive. |
 
 `TAllocator` defaults to `GeneralAllocator`.
-
-## Task pipeline
-
-`Corium::Execution` is the task system. It is in progress:
-
-- **Inductor** (`Inductor.h`): describes tasks and their memory (`TaskDesc`, `TaskMemoryDesc`). Done.
-- **Builder** (`Builder.h`): `TaskBuilder` assembles tasks into a pipeline. Done.
-- **Executor**: not started yet.
-
-`ChaseLevDeque.h` provides the work-stealing deque that the executor will build on.
-
-## CUDA
-
-With `CORIUM_ENABLE_CUDA=ON`, `src/Cuda/` provides thin RAII wrappers over the CUDA driver API:
-
-| Header | Covers |
-|---|---|
-| `CudaBootstrap.h` | Driver init (`CudaDriver::initCuda`) and device queries (`CudaDeviceManager`). |
-| `CudaContextManager.h` | Contexts. |
-| `CudaDeviceMemory.h`, `CudaPinnedMemory.h`, `CudaVirtualMemory.h` | Device, pinned host and virtual-memory allocations. |
-| `CudaStream.h`, `CudaEvent.h`, `CudaGraph.h` | Streams, events and graphs. |
 
 ## License
 

@@ -7,23 +7,7 @@ endif()
 
 project(Corium LANGUAGES CXX)
 
-# CUDA defaults to whatever the machine has, so a host without the toolkit still configures.
-include(CheckLanguage)
-check_language(CUDA)
-if (CMAKE_CUDA_COMPILER)
-    set(_corium_cuda_default ON)
-else()
-    set(_corium_cuda_default OFF)
-endif()
-option(CORIUM_ENABLE_CUDA "Enable CUDA GPU backend" ${_corium_cuda_default})
 option(CORIUM_BUILD_SHARED "Build Corium as a shared library (DLL/SO); OFF builds a static library" ON)
-
-if (CORIUM_ENABLE_CUDA)
-    if (NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-        set(CMAKE_CUDA_ARCHITECTURES 80 86) # Supports only Ampere for now
-    endif()
-    enable_language(CUDA)
-endif()
 
 # cl.exe has no x64 inline asm, so the context switch is MASM there; clang-cl (compiler ID "Clang")
 # uses the naked-function version in CoriumFrameSwitchClang.cpp instead.
@@ -45,15 +29,6 @@ else()
     set(CORIUM_ASM "")
 endif()
 
-if (CORIUM_ENABLE_CUDA)
-    file(GLOB_RECURSE CORIUM_CUDA CONFIGURE_DEPENDS
-        "src/Cuda/*.cu"
-        "src/Cuda/*.cuh"
-        "src/Cuda/*.cpp"
-        "src/Cuda/*.h"
-    )
-endif()
-
 if (CORIUM_BUILD_SHARED)
     set(CORIUM_LIB_TYPE SHARED)
 else()
@@ -65,7 +40,6 @@ add_library(Corium ${CORIUM_LIB_TYPE}
     ${CORIUM_PRIVATE}
     ${CORIUM_INTERNAL}
     ${CORIUM_ASM}
-    $<$<BOOL:${CORIUM_ENABLE_CUDA}>:${CORIUM_CUDA}>
 )
 
 # Unconditional: source_group only maps IDE folders, it doesn't compile anything.
@@ -74,7 +48,6 @@ source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES
     ${CORIUM_PRIVATE}
     ${CORIUM_INTERNAL}
     ${CORIUM_ASM}
-    ${CORIUM_CUDA}
 )
 
 # PUBLIC: Corium's headers need C++20, so consumers get it too.
@@ -88,21 +61,6 @@ target_include_directories(Corium PUBLIC
 target_include_directories(Corium PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Internal
 )
-
-if (CORIUM_ENABLE_CUDA)
-    find_package(CUDAToolkit REQUIRED)
-    target_include_directories(Corium PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/src/Cuda/Public
-    )
-    target_link_libraries(Corium PRIVATE CUDA::cuda_driver)
-    # CUDA 13's cuda.lib pulls in LIBCMT; everything else uses the DLL CRT.
-    target_link_options(Corium PRIVATE $<$<CXX_COMPILER_FRONTEND_VARIANT:MSVC>:/NODEFAULTLIB:LIBCMT>)
-    target_compile_definitions(Corium PRIVATE CORIUM_CUDA_AVAILABLE)
-    set_target_properties(Corium PROPERTIES
-        CUDA_SEPARABLE_COMPILATION ON
-        CUDA_STANDARD 20
-    )
-endif()
 
 set_target_properties(Corium PROPERTIES FOLDER "Base")
 
