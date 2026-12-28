@@ -8,6 +8,16 @@
 #define ALLOW_HELPERS
 #include "InternalUtils.h"
 
+#include "CudaDriverTable.h"
+
+// Expanded inside the driver loader, which owns p_GetProc, r_Table and l_Status. #undef both after the loader.
+#define CORIUM_CUDA_FILL_PFN(name, ver)                                      \
+	p_GetProc(#name, reinterpret_cast<void**>(&r_Table.m_##name), ver,       \
+	CU_GET_PROC_ADDRESS_DEFAULT, &l_Status);
+
+#define CORIUM_CUDA_CHECK_PFN(name, ver)                                     \
+	if (!r_Table.m_##name) return missing(#name);
+
 namespace Corium::Cuda {
 	bool Bootstrap::CudaDriver::initCuda() {
 		CUresult result = cuInit(0);
